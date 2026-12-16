@@ -94,6 +94,19 @@ export interface ReservedBill {
   overdue: boolean;
 }
 
+/**
+ * Today's spending against the day's amount. The budget is set from what was
+ * left at the start of the day, so it doesn't shrink as expenses are added.
+ */
+export interface DaySpending {
+  budget: number;
+  spent: number;
+  /** Negative once today's amount is passed. */
+  left: number;
+  /** The daily amount from tomorrow, after today's spending; null when payday is tomorrow. */
+  tomorrowPerDay: number | null;
+}
+
 export interface SafeToSpend {
   configured: boolean;
   paySchedule: PaySchedule | null;
@@ -111,6 +124,8 @@ export interface SafeToSpend {
   savingsReserved: number;
   spendable: number;
   perDay: number;
+  /** Today's spending against the day's amount. Older servers don't send it. */
+  todaySpending?: DaySpending;
   bills: ReservedBill[];
 
   mode: 'salary' | 'balance';

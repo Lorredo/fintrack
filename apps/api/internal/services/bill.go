@@ -787,5 +787,30 @@ func (s *BillService) SafeToSpend(ctx context.Context, userID string, today time
 	}
 
 	result.PerDay = round2(result.Spendable / float64(max(result.DaysLeft, 1)))
+
+	spentToday, err := s.sumInPeriod(ctx, userID, "expense", today, today.AddDate(0, 0, 1))
+	if err != nil {
+		return nil, err
+	}
+	result.TodaySpending = dayBudget(result.Spendable, spentToday, result.DaysLeft)
 	return result, nil
+}
+
+// dayBudget splits what's left into today's amount. Today's amount is set from
+// what was left at the start of the day, so it stays put as expenses are added
+// and only "left today" goes down. Whatever isn't spent today, or is spent
+// over it, is spread across the days after.
+func dayBudget(spendable, spentToday float64, daysLeft int) models.DaySpending {
+	days := max(daysLeft, 1)
+	budget := round2(math.Max(spendable+spentToday, 0) / float64(days))
+	day := models.DaySpending{
+		Budget: budget,
+		Spent:  round2(spentToday),
+		Left:   round2(budget - spentToday),
+	}
+	if days > 1 {
+		tomorrow := round2(math.Max(spendable, 0) / float64(days-1))
+		day.TomorrowPerDay = &tomorrow
+	}
+	return day
 }
