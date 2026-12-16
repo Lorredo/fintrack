@@ -189,14 +189,16 @@ type SafeToSpend struct {
 	// payday); null otherwise.
 	EarlyPay *PayItem `json:"earlyPay"`
 	// Total of the wallets that count toward Safe to Spend.
-	Balance         float64        `json:"balance"`
-	BillsReserved   float64        `json:"billsReserved"`
-	SavingsTarget   float64        `json:"savingsTarget"`
-	SavingsMoved    float64        `json:"savingsMoved"`
-	SavingsReserved float64        `json:"savingsReserved"`
-	Spendable       float64        `json:"spendable"`
-	PerDay          float64        `json:"perDay"`
-	Bills           []ReservedBill `json:"bills"`
+	Balance         float64 `json:"balance"`
+	BillsReserved   float64 `json:"billsReserved"`
+	SavingsTarget   float64 `json:"savingsTarget"`
+	SavingsMoved    float64 `json:"savingsMoved"`
+	SavingsReserved float64 `json:"savingsReserved"`
+	Spendable       float64 `json:"spendable"`
+	PerDay          float64 `json:"perDay"`
+	// Today's spending against its daily amount.
+	TodaySpending DaySpending    `json:"todaySpending"`
+	Bills         []ReservedBill `json:"bills"`
 
 	// "salary" plans from this period's pay; "balance" uses wallet balances only.
 	Mode string `json:"mode"`
@@ -223,6 +225,18 @@ type SafeToSpend struct {
 	SpentSincePayday float64          `json:"spentSincePayday"`
 	PlannedLeft      float64          `json:"plannedLeft"`
 	PeriodStart      string           `json:"periodStart"`
+}
+
+// DaySpending is today's spending against the day's amount. Budget is set
+// from what was left at the start of the day, so it doesn't shrink as
+// expenses are added; Left goes negative once today's amount is passed.
+type DaySpending struct {
+	Budget float64 `json:"budget"`
+	Spent  float64 `json:"spent"`
+	Left   float64 `json:"left"`
+	// The daily amount from tomorrow, after today's spending; null when
+	// payday is tomorrow.
+	TomorrowPerDay *float64 `json:"tomorrowPerDay"`
 }
 
 // PayPeriodSummary is how one pay period turned out, for Pay period history.

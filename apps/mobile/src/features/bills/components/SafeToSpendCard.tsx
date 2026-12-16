@@ -11,6 +11,7 @@ import type { PayItem, ReservedBill, SafeToSpend } from '../types';
 import { formatShortDate } from '../utils/billLabels';
 import RecordPayModal from './RecordPayModal';
 import { scheduleShortName } from '../utils/payScheduleLabels';
+import { todayProgress } from '../utils/todayLabels';
 
 function BreakdownLine({ label, value, minus, bold }: { label: string; value: number; minus?: boolean; bold?: boolean }) {
   return (
@@ -110,7 +111,24 @@ function SalaryBreakdown({ safe }: { safe: SafeToSpend }) {
   );
 }
 
+/** Today's spending against the day's amount, with a bar. */
+function TodayLine({ safe }: { safe: SafeToSpend }) {
+  if (!safe.todaySpending) return null;
+  const today = todayProgress(safe.todaySpending);
+  const color = today.over ? '#B91C1C' : '#047857';
+  return (
+    <View style={{ marginTop: 12 }} accessible accessibilityLabel={[today.label, today.tomorrow].filter(Boolean).join('. ')}>
+      <Text style={{ fontSize: 14, fontWeight: '600', color }}>{today.label}</Text>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: '#FFFFFFB3', marginTop: 6, overflow: 'hidden' }}>
+        <View style={{ width: `${Math.round(today.share * 100)}%`, height: '100%', borderRadius: 4, backgroundColor: today.over ? '#DC2626' : '#10B981' }} />
+      </View>
+      {today.tomorrow && <Text style={{ fontSize: 12, color, marginTop: 4 }}>{today.tomorrow}</Text>}
+    </View>
+  );
+}
+
 function Breakdown({ safe }: { safe: SafeToSpend }) {
+  const daily = safe.todaySpending?.budget ?? safe.perDay;
   return (
     <View>
       {safe.mode === 'salary' ? (
@@ -119,8 +137,9 @@ function Breakdown({ safe }: { safe: SafeToSpend }) {
         <BalanceBreakdown safe={safe} title={`Safe to spend until ${formatShortDate(safe.nextPayday)}`} />
       )}
       <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 10 }}>
-        {safe.daysLeft} day{safe.daysLeft === 1 ? '' : 's'} left, so about {formatCurrency(Math.max(safe.perDay, 0))} a day.
-        Bill payments, transfers and wallets set to not count, like savings, aren’t treated as spending.
+        {safe.daysLeft} day{safe.daysLeft === 1 ? '' : 's'} left, so about {formatCurrency(Math.max(daily, 0))} a day.
+        Today’s amount is set at the start of the day, so it stays the same as you spend. What you don’t spend today
+        is added to the coming days, and going over lowers them. Bill payments, transfers and wallets set to not count, like savings, aren’t treated as spending.
       </Text>
     </View>
   );
@@ -200,10 +219,11 @@ export function SafeToSpendCard() {
         ) : (
           <>
             <Text style={{ fontSize: 30, fontWeight: '800', color: '#065F46', letterSpacing: -0.5, marginTop: 2 }}>
-              {formatCurrency(safe.perDay)}
+              {formatCurrency(safe.todaySpending?.budget ?? safe.perDay)}
               <Text style={{ fontSize: 16, fontWeight: '600' }}> / day</Text>
             </Text>
-            <Text style={{ fontSize: 13, color: tone, marginTop: 4 }}>
+            <TodayLine safe={safe} />
+            <Text style={{ fontSize: 13, color: tone, marginTop: 8 }}>
               {formatCurrency(safe.spendable)} left until payday on {formatShortDate(safe.nextPayday)} · {safe.daysLeft} day
               {safe.daysLeft === 1 ? '' : 's'}
             </Text>
